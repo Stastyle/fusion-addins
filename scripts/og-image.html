@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--
+  Source of static/og.png, the picture shown when the page's link is shared.
+  It is not published. To regenerate after changing the text, run from the repo root:
+
+    google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1200,630 --screenshot=static/og.png scripts/og-image.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: #0f1115; color: #e8ebf0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size: 30px 30px;
+    padding: 70px 80px; display: flex; flex-direction: column;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+  .row { display: flex; align-items: center; gap: 20px; }
+  .mark { width: 64px; height: 64px; flex: none; }
+  .eyebrow { font-size: 22px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #f2a33a; }
+  h1 { font-size: 92px; line-height: 1.04; letter-spacing: -.025em; margin: 58px 0 0; max-width: 15ch; }
+  .sub { font-size: 30px; color: #98a1b0; margin: 30px 0 0; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; font-size: 24px; color: #98a1b0; }
+  .foot b { color: #e8ebf0; font-weight: 600; }
+  .bar { position: absolute; left: 0; bottom: 0; width: 100%; height: 10px; background: #f2a33a; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1c212a"/><path d="M8 23V9h12M8 16h9" stroke="#f2a33a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="23" cy="22" r="3" fill="#f2a33a"/></svg>
+    <span class="eyebrow mono">Stastyle / Fusion add-ins</span>
+  </div>
+  <h1>Tools I build for Autodesk Fusion</h1>
+  <p class="sub">Free, open-source add-ins that take the repetitive parts out of modeling.</p>
+  <div class="foot mono">
+    <span><b>zackytech.com</b>/fusion-addins</span>
+    <span>by Stas Meirovich</span>
+  </div>
+  <div class="bar"></div>
+</body>
+</html>

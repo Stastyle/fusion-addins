@@ -72,6 +72,18 @@ Every key is optional. Paths are inside the add-in repo. `order` pins cards to t
 (lower first); after those come my own add-ins, then forks, each newest release first. A repo can also carry the same
 keys in its own `fusion-addin.json` at the root; `overrides.json` wins.
 
+## Page text, links and the share picture
+
+`site.config.json` holds the page's own text (title, headline, intro) and two addresses:
+
+- `site` is my own site, linked from the top bar and the footer next to the GitHub profile.
+- `url` is the page's public address. It is used for the canonical link and for the
+  picture that appears when the page's link is shared.
+
+That picture is `static/og.png` (everything in `static/` is published as it is). It is a
+fixed image, so regenerate it when the headline changes; the command is at the top of
+`scripts/og-image.html`.
+
 ## Private add-ins
 
 The default token only sees public repos. To list private ones too, add a fine-grained

@@ -11,7 +11,8 @@
 //   REPOS             comma-separated repo names: build only these, ignore the topic (local testing)
 //   OUT               output folder (default: dist)
 
-import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, rm, cp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,6 +28,18 @@ const INCLUDE_PRIVATE = process.env.INCLUDE_PRIVATE === '1';
 const SCAN_UNTAGGED = process.env.SCAN_UNTAGGED === '1';
 const ONLY = (process.env.REPOS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const OUT = path.resolve(ROOT, process.env.OUT || 'dist');
+
+// Where the page sends visitors who want more: my GitHub profile and, when set, my own site.
+const PROFILE = `https://github.com/${OWNER}`;
+const SITE = /^https?:\/\//i.test(config.site?.url || '')
+  ? { url: config.site.url, label: config.site.label || new URL(config.site.url).hostname }
+  : null;
+
+// Files in static/ are published as they are. static/og.png is the picture shown when the
+// page's link is shared; it needs the page's public address (config.url) to be referenced.
+const STATIC = path.join(ROOT, 'static');
+const PAGE_URL = /^https?:\/\//i.test(config.url || '') ? config.url.replace(/\/*$/, '/') : null;
+const SHARE_IMAGE = PAGE_URL && existsSync(path.join(STATIC, 'og.png')) ? `${PAGE_URL}og.png` : null;
 
 // ---------------------------------------------------------------- GitHub access
 
@@ -230,6 +243,8 @@ const fmtDate = (iso) =>
 
 const GITHUB_SVG =
   '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
+const SITE_SVG =
+  '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M1.7 8h12.6"/></svg>';
 const DOWNLOAD_SVG =
   '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .14.11.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14ZM7.25 7.69V1.75a.75.75 0 0 1 1.5 0v5.94l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 1 1 1.06-1.06Z"/></svg>';
 
@@ -274,7 +289,7 @@ function card(a) {
           <p class="meta">${meta}</p>
           <div class="actions">
             <a class="btn btn--primary" href="${esc(a.download)}">${DOWNLOAD_SVG}Download</a>
-            <a class="btn" href="${esc(a.url)}">${GITHUB_SVG}Source</a>
+            <a class="btn" href="${esc(a.url)}" aria-label="${esc(a.name)} on GitHub">${GITHUB_SVG}GitHub</a>
           </div>
           <details class="install">
             <summary>How to install</summary>
@@ -303,20 +318,28 @@ function page(addins, builtAt) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(config.title)}</title>
 <meta name="description" content="${esc(config.intro)}">
+<meta property="og:type" content="website">
 <meta property="og:title" content="${esc(config.title)}">
-<meta property="og:description" content="${esc(config.intro)}">
+<meta property="og:description" content="${esc(config.intro)}">${PAGE_URL ? `
+<link rel="canonical" href="${esc(PAGE_URL)}">
+<meta property="og:url" content="${esc(PAGE_URL)}">` : ''}${SHARE_IMAGE ? `
+<meta property="og:image" content="${esc(SHARE_IMAGE)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(config.headline)}">
+<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="${favicon}">
 <style>
   :root {
     --bg: #0f1115; --panel: #161a21; --panel-2: #1c212a; --line: #262c37; --grid: rgba(255,255,255,.035);
-    --text: #e8ebf0; --muted: #98a1b0; --faint: #6b7483; --accent: #f2a33a; --accent-ink: #1a1206; --tile: #eef0f3;
+    --text: #e8ebf0; --muted: #98a1b0; --faint: #7f8897; --accent: #f2a33a; --accent-ink: #1a1206; --accent-text: #f2a33a; --tile: #eef0f3;
     --radius: 14px; --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
     color-scheme: dark;
   }
   @media (prefers-color-scheme: light) {
     :root {
       --bg: #f6f5f1; --panel: #ffffff; --panel-2: #f0eee8; --line: #e1ded6; --grid: rgba(20,30,50,.05);
-      --text: #1b1f27; --muted: #5b6372; --faint: #8a909b; --accent: #d9861a; --accent-ink: #ffffff; --tile: #ffffff;
+      --text: #1b1f27; --muted: #5b6372; --faint: #656c79; --accent: #d9861a; --accent-ink: #1a1206; --accent-text: #a05800; --tile: #ffffff;
       color-scheme: light;
     }
   }
@@ -330,8 +353,14 @@ function page(addins, builtAt) {
   }
   a { color: inherit; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-  .top { padding: 64px 0 28px; }
-  .eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 18px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding-top: 22px; }
+  .by { font: 12.5px var(--mono); color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .navlink { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); text-decoration: none; font-weight: 600; font-size: 13.5px; }
+  .navlink:hover { border-color: var(--accent); }
+  .top { padding: 44px 0 28px; }
+  /* --accent fills (buttons, borders); --accent-text is the same hue dark enough to read as text. */
+  .eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 18px; }
   h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 14px; max-width: 18ch; }
   .intro { color: var(--muted); max-width: 62ch; margin: 0; font-size: 17px; }
   .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 34px 0 22px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -356,7 +385,7 @@ function page(addins, builtAt) {
   .head { display: flex; gap: 12px; align-items: center; }
   .icon { width: 44px; height: 44px; border-radius: 10px; flex: none; object-fit: contain; background: var(--tile); border: 1px solid var(--line); padding: 6px; }
   .icon--text { background: var(--panel-2); }
-  .icon--text { display: grid; place-items: center; font: 700 15px var(--mono); color: var(--accent); }
+  .icon--text { display: grid; place-items: center; font: 700 15px var(--mono); color: var(--accent-text); }
   h2 { font-size: 19px; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
   h2 a { text-decoration: none; }
   h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -364,13 +393,13 @@ function page(addins, builtAt) {
   .repo a { color: var(--muted); }
   .desc { margin: 0; color: var(--muted); font-size: 15px; }
   .meta { margin: auto 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 12.5px var(--mono); color: var(--faint); align-items: center; }
-  .chip { color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px; padding: 1px 8px; }
+  .chip { color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px; padding: 1px 8px; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; }
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); text-decoration: none; font-weight: 600; font-size: 14.5px; }
   .btn:hover { border-color: var(--faint); }
   .btn--primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
   .btn--primary:hover { filter: brightness(1.06); border-color: transparent; }
-  .btn:focus-visible, summary:focus-visible, h2 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:focus-visible, .navlink:focus-visible, summary:focus-visible, h2 a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
   .install { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 14px; color: var(--muted); }
   .install summary { cursor: pointer; font-weight: 600; color: var(--text); width: fit-content; }
   .install ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 4px; }
@@ -381,7 +410,7 @@ function page(addins, builtAt) {
   footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--faint); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
   footer a { color: var(--muted); }
   @media (max-width: 560px) {
-    .top { padding-top: 40px; }
+    .top { padding-top: 30px; }
     .grid { grid-template-columns: 1fr; }
     .search { flex-basis: 100%; }
   }
@@ -389,6 +418,13 @@ function page(addins, builtAt) {
 </style>
 </head>
 <body>
+  <header class="wrap nav">
+    <span class="by">By ${esc(config.author)}</span>
+    <nav class="links" aria-label="More from ${esc(config.author)}">
+      ${SITE ? `<a class="navlink" href="${esc(SITE.url)}">${SITE_SVG}${esc(SITE.label)}</a>` : ''}
+      <a class="navlink" href="${esc(PROFILE)}">${GITHUB_SVG}GitHub</a>
+    </nav>
+  </header>
   <main class="wrap">
     <section class="top">
       <p class="eyebrow">${esc(config.eyebrow)}</p>
@@ -406,8 +442,8 @@ function page(addins, builtAt) {
     </section>
     <p class="empty" id="empty">No add-in matches that search.</p>
     <footer>
-      <span>Built ${esc(fmtDate(builtAt))} from <a href="https://github.com/${esc(OWNER)}?tab=repositories&amp;q=topic%3A${esc(TOPIC)}">repositories tagged <code>${esc(TOPIC)}</code></a>.</span>
-      <span>By <a href="https://github.com/${esc(OWNER)}">${esc(config.author)}</a> · Not affiliated with Autodesk.</span>
+      <span>Built ${esc(fmtDate(builtAt))} from <a href="${esc(PROFILE)}?tab=repositories&amp;q=topic%3A${esc(TOPIC)}">repositories tagged <code>${esc(TOPIC)}</code></a>.</span>
+      <span>By ${esc(config.author)} · ${SITE ? `<a href="${esc(SITE.url)}">${esc(SITE.label)}</a> · ` : ''}<a href="${esc(PROFILE)}">GitHub</a> · Not affiliated with Autodesk.</span>
     </footer>
   </main>
   <script>
@@ -453,6 +489,7 @@ console.log(`${OWNER}: ${repos.length} repos, ${tagged.length} on the page`);
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
+if (existsSync(STATIC)) await cp(STATIC, OUT, { recursive: true });
 
 const addins = [];
 for (const repo of tagged) {
