@@ -1,6 +1,7 @@
 {
   "owner": "Stastyle",
   "author": "Stas Meirovich",
+  "site": { "url": "https://zackytech.com/", "label": "zackytech.com" },
   "topic": "fusion-addin",
   "title": "Fusion Add-ins by Stastyle",
   "eyebrow": "Stastyle / Fusion add-ins",
