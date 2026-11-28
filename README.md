@@ -1,7 +1,13 @@
 # Fusion Add-ins by Stastyle
 
-The source of **https://stastyle.github.io/fusion-addins/**, a page listing every
-Autodesk Fusion add-in I publish on GitHub.
+**Looking for the add-ins? They are at <https://stastyle.github.io/fusion-addins/>.**
+The page lists every Autodesk Fusion add-in I publish on GitHub. Each one has a
+description, its current version and a download that is ready to install in Fusion.
+
+This repository is the generator behind that page. It contains no add-in itself, and the
+rest of this README is about maintaining the page.
+
+## How the page is built
 
 Nothing on the page is written by hand. A GitHub Action rebuilds it every day (and on every
 push here) from all of my repositories tagged with the topic **`fusion-addin`**.
